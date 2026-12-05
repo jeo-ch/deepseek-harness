@@ -207,6 +207,16 @@ actor AXWorker {
         try WindowGeometry.validateObservedSize(observed: observedWindowBounds[handle]?[windowID], current: target.window.bounds)
         return target
     }
+    /// Resolve a selected element's window without sending its AX element through a closure; Swift 6
+    /// rejects an actor-isolated closure that captures an element the caller uses later.
+    private func resolveElementWindow(_ identity: ProcessIdentity, windowID: UInt32, element: AXUIElement) throws -> WindowInfo {
+        let before = try NativePlatform.ownedWindow(identity.pid, windowID)
+        let accessibility = try ax().bounds(element)
+        try NativePlatform.verify(identity)
+        let after = try NativePlatform.ownedWindow(identity.pid, windowID)
+        try WindowGeometry.validate(before: before.bounds, after: after.bounds, accessibility: accessibility)
+        return after
+    }
     static var actionResult: JSONValue { .object(["dispatched": .bool(true)]) }
     /// Select the element's default action; Press takes precedence over Pick.
     static func defaultAction(_ advertised: [String]) -> String? {
@@ -452,8 +462,7 @@ actor AXWorker {
                 }
                 elementWindow = enclosing.element
                 guard let bounds = try ax().bounds(selected), bounds.width > 0, bounds.height > 0 else { throw NativeFailure(code: "NATIVE_ERROR", message: "Element has no pointer bounds") }
-                let observedElement = enclosing.element
-                window = try WindowGeometry.resolve(owner: identity, windowID: enclosing.id) { [observedElement] in try ax().bounds(observedElement) }
+                window = try resolveElementWindow(identity, windowID: enclosing.id, element: enclosing.element)
                 point = WindowPoint(x: bounds.x + bounds.width / 2 - window.bounds.x, y: bounds.y + bounds.height / 2 - window.bounds.y)
             } else {
                 let id = try params.windowID()
