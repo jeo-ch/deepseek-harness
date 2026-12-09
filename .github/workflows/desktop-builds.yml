@@ -125,13 +125,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # macos-latest is Apple Silicon; macos-15-intel is a native x64 host,
-          # so each target runs without cross-architecture emulation.
+          # Both macOS targets run on Apple Silicon (macos-latest): the x64
+          # native module cross-compiles with swift build --arch x86_64 and
+          # electron-builder packages the x64 image, as the signed Intel
+          # release workflow does from its ARM64 hosts. The Intel-hosted
+          # images default to Xcode 16.4 (Swift 6.1), which the CUA native
+          # sources do not compile under.
           - target: mac-arm64
             runner: macos-latest
             pattern: '*.dmg'
           - target: mac-x64
-            runner: macos-15-intel
+            runner: macos-latest
             pattern: '*.dmg'
           - target: win-x64
             runner: windows-2025
