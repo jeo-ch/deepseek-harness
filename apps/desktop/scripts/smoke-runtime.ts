@@ -182,13 +182,13 @@ export function apply(ctx) {
     manifest.dsh.profile.bundles.push(pluginName)
     writeFileSync(join(profile, 'package.json'), JSON.stringify(manifest))
     // The x64 CI job runs this runtime under Rosetta on Apple Silicon hosts, where
-    // office work measured 5-16x slower than native; these smoke budgets keep the
-    // conversions within reach without changing the shipped 60 s office-kit default.
+    // measured stages run up to ~28x slower than native; the smoke budgets below
+    // keep Host startup and Office work within reach without changing shipped defaults.
     writeFileSync(join(profile, 'cordis.patch.yml'),
       '- id: webserver\n  config:\n    host: 127.0.0.1\n    port: 0\n'
       + '- id: office-kit\n  config:\n    timeoutMs: 240000\n')
     const ready = await Promise.race([host.start(), new Promise<never>((_, reject) => {
-      timer = setTimeout(() => { reject(new Error('desktop runtime: Host readiness exceeded 120 seconds')) }, 120_000)
+      timer = setTimeout(() => { reject(new Error('desktop runtime: Host readiness exceeded 600 seconds')) }, 600_000)
     })])
     clearTimeout(timer)
     const cookie = ready.authenticationCookie
